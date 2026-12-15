@@ -381,6 +381,10 @@ document.addEventListener("click", function(e) {
 </script>
 
 <!-- TWIST_CONTA_FIX -->
+<style>
+  /* Esconde a foto duplicada original da barra direita para sobrar apenas uma */
+  .fb-nav-right > *:last-child { display: none !important; }
+</style>
 <script>
 (function() {
   function executarSairReal() {
@@ -408,13 +412,13 @@ document.addEventListener("click", function(e) {
 
     const menu = document.createElement("div");
     menu.id = "twist-menu-conta-fb";
-    menu.style.cssText = "position:fixed;top:56px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.28);border:1px solid #dddfe2;padding:12px;z-index:2147483647;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#050505;pointer-events:auto;";
+    menu.style.cssText = "position:fixed;top:56px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.22);border:1px solid #e4e6eb;padding:12px;z-index:2147483647;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#050505;";
 
     const itemCss = "width:100%;display:flex;align-items:center;gap:12px;padding:10px;border:none;background:transparent;border-radius:8px;cursor:pointer;text-align:left;font-size:15px;font-weight:600;color:#050505;";
     const icoCss = "width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;";
 
     menu.innerHTML = `
-      <div data-twist-acao="perfil" style="padding:10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.12);margin-bottom:10px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:12px;">
+      <div data-twist-acao="perfil" style="padding:10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);margin-bottom:10px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:12px;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='#fff'">
         <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">
           ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
         </div>
@@ -424,19 +428,19 @@ document.addEventListener("click", function(e) {
         </div>
       </div>
 
-      <button type="button" data-twist-acao="config" style="${itemCss}">
+      <button type="button" data-twist-acao="config" style="${itemCss}" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
         <span style="${icoCss}">⚙️</span>
         <span>Configurações e privacidade</span>
       </button>
 
-      <button type="button" data-twist-acao="termos" style="${itemCss}">
+      <button type="button" data-twist-acao="termos" style="${itemCss}" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
         <span style="${icoCss}">🛡️</span>
         <span>Termos de privacidade</span>
       </button>
 
       <div style="height:1px;background:#e4e6eb;margin:8px 0;"></div>
 
-      <button type="button" data-twist-acao="sair" style="${itemCss}">
+      <button type="button" data-twist-acao="sair" style="${itemCss}" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='transparent'">
         <span style="${icoCss}">🚪</span>
         <span style="color:#dc2626;font-weight:700;">Sair</span>
       </button>
@@ -444,8 +448,8 @@ document.addEventListener("click", function(e) {
     document.body.appendChild(menu);
   }
 
-  function montarCaixaTopo() {
-    if (document.getElementById("twist-fixed-user-controls")) return;
+  function montarFotoUnicaTopo() {
+    if (document.getElementById("twist-foto-menu-trigger")) return;
     const eu = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
       ? window.getUsuarioAtualCMS()
       : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
@@ -453,41 +457,30 @@ document.addEventListener("click", function(e) {
     const av = perfis[eu.e]?.avatar || "";
     const ini = (eu.n || "JE").slice(0, 2).toUpperCase();
 
-    const box = document.createElement("div");
-    box.id = "twist-fixed-user-controls";
-    box.style.cssText = "position:fixed;top:8px;right:14px;z-index:2147483647;display:flex;align-items:center;gap:8px;background:#fff;padding-left:6px;pointer-events:auto;";
-    box.innerHTML = `
-      <div id="twist-foto-menu-trigger" title="Conta, Privacidade e Sair" style="position:relative;width:40px;height:40px;cursor:pointer;">
-        <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:2px solid #e4e6eb;">
-          ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
-        </div>
-        <span style="position:absolute;bottom:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#050505;font-weight:900;">▼</span>
+    const trigger = document.createElement("div");
+    trigger.id = "twist-foto-menu-trigger";
+    trigger.title = "Conta";
+    trigger.style.cssText = "position:fixed;top:8px;right:16px;width:40px;height:40px;z-index:2147483647;cursor:pointer;user-select:none;";
+    trigger.innerHTML = `
+      <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.15);">
+        ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
       </div>
+      <span style="position:absolute;bottom:-1px;right:-1px;width:14px;height:14px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,0.2);">
+        <svg width="8" height="8" viewBox="0 0 12 12" fill="#050505"><path d="M2 4l4 4 4-4z"/></svg>
+      </span>
     `;
-    document.body.appendChild(box);
+    document.body.appendChild(trigger);
   }
 
-  // Intercepta TODOS os cliques na fase de captura (antes de qualquer outro script do site)
   document.addEventListener("click", function(e) {
-    // 1. Clicou no botao Sair do topo
-    if (e.target.closest("#twist-btn-sair-topo")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      executarSairReal();
-      return;
-    }
-    // 2. Clicou na foto com setinha
     if (e.target.closest("#twist-foto-menu-trigger")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      e.stopPropagation();
       alternarMenuReal();
       return;
     }
-    // 3. Clicou dentro de alguma opcao do menu aberto
     const acaoEl = e.target.closest("[data-twist-acao]");
     if (acaoEl) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      e.stopPropagation();
       const acao = acaoEl.getAttribute("data-twist-acao");
       document.getElementById("twist-menu-conta-fb")?.remove();
       const eu = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
@@ -502,13 +495,12 @@ document.addEventListener("click", function(e) {
       if (acao === "sair") executarSairReal();
       return;
     }
-    // 4. Clicou fora do menu: fecha o menu
     if (!e.target.closest("#twist-menu-conta-fb")) {
       document.getElementById("twist-menu-conta-fb")?.remove();
     }
   }, true);
 
-  setInterval(montarCaixaTopo, 300);
+  setInterval(montarFotoUnicaTopo, 300);
 })();
 </script>
 </body>
