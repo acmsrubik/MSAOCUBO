@@ -242,4 +242,66 @@
   } else {
     montarBotaoPerfilTopo();
   }
+
+  // Menu suspenso estilo Facebook ao clicar no avatar do canto superior direito
+  document.addEventListener("click", function(e) {
+    const navRight = e.target.closest(".fb-nav-right");
+    const menuExistente = document.getElementById("twist-fb-account-menu");
+
+    // Se clicou fora do menu e fora da barra direita, fecha o menu
+    if (!navRight && !e.target.closest("#twist-fb-account-menu")) {
+      if (menuExistente) menuExistente.remove();
+      return;
+    }
+
+    // Detecta clique no ultimo botao/avatar da direita (bolinha JE / foto do perfil)
+    const btnAlvo = e.target.closest(".fb-nav-right button, .fb-nav-right [onclick], .fb-nav-right div");
+    if (!btnAlvo || !navRight) return;
+    const filhosDiretos = Array.from(navRight.children);
+    const ultimoItem = filhosDiretos[filhosDiretos.length - 1];
+    if (!ultimoItem || (!ultimoItem.contains(btnAlvo) && ultimoItem !== btnAlvo)) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (menuExistente) {
+      menuExistente.remove();
+      return;
+    }
+
+    const u = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
+      ? window.getUsuarioAtualCMS()
+      : { n: "Jefferson Feitosa Almeida", e: "jefferson@cubomagicoms.com.br" };
+    const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
+    const av = perfis[u.e]?.avatar || "";
+    const ini = (u.n || "JE").slice(0, 2).toUpperCase();
+
+    const menu = document.createElement("div");
+    menu.id = "twist-fb-account-menu";
+    menu.style.cssText = "position:fixed;top:54px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,0.22);border:1px solid #e4e6eb;padding:12px;z-index:100000;font-family:'Segoe UI',Helvetica,Arial,sans-serif;";
+    menu.innerHTML = `
+      <div style="background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);padding:6px;margin-bottom:10px;">
+        <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirPerfilCubista)window.abrirPerfilCubista('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;cursor:pointer;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+          <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0;">
+            ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
+          </div>
+          <div style="overflow:hidden;">
+            <div style="font-weight:700;font-size:15px;color:#050505;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.n}</div>
+            <div style="font-size:13px;color:#1877f2;font-weight:600;">Ver seu perfil</div>
+          </div>
+        </div>
+      </div>
+
+      <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirEditorApresentacao)window.abrirEditorApresentacao('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+        <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">⚙️</span>
+        <span>Configurações do perfil</span>
+      </div>
+
+      <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.sairDaContaCMS)window.sairDaContaCMS()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;margin-top:2px;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+        <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">🚪</span>
+        <span>Sair</span>
+      </div>
+    `;
+    document.body.appendChild(menu);
+  }, true);
 })();
