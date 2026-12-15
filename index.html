@@ -392,8 +392,11 @@ document.addEventListener("click", function(e) {
     localStorage.removeItem("cms_s");
     localStorage.setItem("cms_deslogado", "1");
     document.getElementById("twist-menu-conta-fb")?.remove();
-    if (typeof window.sairDaContaCMS === "function") {
-      window.sairDaContaCMS();
+    document.getElementById("twist-foto-menu-trigger")?.remove();
+    if (typeof window.mostrarTelaLoginFacebookCMS === "function") {
+      window.mostrarTelaLoginFacebookCMS();
+      const scr = document.getElementById("cms-login-screen");
+      if (scr) scr.style.zIndex = "2147483647";
     } else {
       location.reload();
     }
@@ -449,6 +452,7 @@ document.addEventListener("click", function(e) {
   }
 
   function montarFotoUnicaTopo() {
+    if (localStorage.getItem("cms_deslogado") === "1") { document.getElementById("twist-foto-menu-trigger")?.remove(); return; }
     if (document.getElementById("twist-foto-menu-trigger")) return;
     const eu = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
       ? window.getUsuarioAtualCMS()
