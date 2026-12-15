@@ -353,5 +353,31 @@ document.addEventListener("click", function(e) {
   }
 }, true);
 </script>
+<script>
+(function() {
+  function colocarBotaoSair() {
+    const navRight = document.querySelector(".fb-nav-right");
+    if (!navRight || document.getElementById("btn-sair-direto-twist")) return;
+    const btn = document.createElement("button");
+    btn.id = "btn-sair-direto-twist";
+    btn.type = "button";
+    btn.innerHTML = "🚪 Sair";
+    btn.title = "Sair da conta";
+    btn.style.cssText = "background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:20px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer;margin-left:6px;white-space:nowrap;";
+    btn.onclick = function() {
+      localStorage.removeItem("cms_user_logado");
+      localStorage.removeItem("cms_s");
+      localStorage.setItem("cms_deslogado", "1");
+      if (typeof window.sairDaContaCMS === "function") {
+        window.sairDaContaCMS();
+      } else {
+        location.reload();
+      }
+    };
+    navRight.appendChild(btn);
+  }
+  setInterval(colocarBotaoSair, 400);
+})();
+</script>
 </body>
 </html>
