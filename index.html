@@ -468,7 +468,7 @@ document.addEventListener("click", function(e) {
   }
 
   // Intercepta TODOS os cliques na fase de captura (antes de qualquer outro script do site)
-  window.addEventListener("pointerdown", function(e) {
+  document.addEventListener("click", function(e) {
     // 1. Clicou no botao Sair do topo
     if (e.target.closest("#twist-btn-sair-topo")) {
       e.preventDefault();
