@@ -338,5 +338,20 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 </script>
+<script>
+document.addEventListener("click", function(e) {
+  const navRight = e.target.closest(".fb-nav-right");
+  if (!navRight) return;
+  const filhos = Array.from(navRight.children);
+  const ultimo = filhos[filhos.length - 1];
+  if (ultimo && (ultimo === e.target || ultimo.contains(e.target))) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (typeof window.toggleMenuContaFacebook === "function") {
+      window.toggleMenuContaFacebook(e);
+    }
+  }
+}, true);
+</script>
 </body>
 </html>
