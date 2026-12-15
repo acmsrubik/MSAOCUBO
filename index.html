@@ -383,12 +383,7 @@ document.addEventListener("click", function(e) {
 <!-- TWIST_CONTA_FIX -->
 <script>
 (function() {
-  // 1. Limpa cache do Service Worker antigo para carregar sempre a versao nova
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
-  }
-
-  function sairAgora() {
+  function executarSairReal() {
     localStorage.removeItem("cms_user_logado");
     localStorage.removeItem("cms_s");
     localStorage.setItem("cms_deslogado", "1");
@@ -400,7 +395,7 @@ document.addEventListener("click", function(e) {
     }
   }
 
-  function abrirMenuContaFB(anchorEl) {
+  function alternarMenuReal() {
     const ja = document.getElementById("twist-menu-conta-fb");
     if (ja) { ja.remove(); return; }
 
@@ -413,14 +408,13 @@ document.addEventListener("click", function(e) {
 
     const menu = document.createElement("div");
     menu.id = "twist-menu-conta-fb";
-    menu.onclick = function(ev) { ev.stopPropagation(); };
-    menu.style.cssText = "position:fixed;top:56px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.25);border:1px solid #dddfe2;padding:12px;z-index:2147483647;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#050505;";
+    menu.style.cssText = "position:fixed;top:56px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.28);border:1px solid #dddfe2;padding:12px;z-index:2147483647;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#050505;pointer-events:auto;";
 
     const itemCss = "width:100%;display:flex;align-items:center;gap:12px;padding:10px;border:none;background:transparent;border-radius:8px;cursor:pointer;text-align:left;font-size:15px;font-weight:600;color:#050505;";
     const icoCss = "width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;";
 
     menu.innerHTML = `
-      <div id="twist-m-perfil" style="padding:10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.12);margin-bottom:10px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:12px;">
+      <div data-twist-acao="perfil" style="padding:10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.12);margin-bottom:10px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:12px;">
         <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">
           ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
         </div>
@@ -430,89 +424,92 @@ document.addEventListener("click", function(e) {
         </div>
       </div>
 
-      <button type="button" id="twist-m-config" style="${itemCss}">
+      <button type="button" data-twist-acao="config" style="${itemCss}">
         <span style="${icoCss}">⚙️</span>
         <span>Configurações e privacidade</span>
       </button>
 
-      <button type="button" id="twist-m-termos" style="${itemCss}">
+      <button type="button" data-twist-acao="termos" style="${itemCss}">
         <span style="${icoCss}">🛡️</span>
         <span>Termos de privacidade</span>
       </button>
 
       <div style="height:1px;background:#e4e6eb;margin:8px 0;"></div>
 
-      <button type="button" id="twist-m-sair" style="${itemCss}">
+      <button type="button" data-twist-acao="sair" style="${itemCss}">
         <span style="${icoCss}">🚪</span>
         <span style="color:#dc2626;font-weight:700;">Sair</span>
       </button>
     `;
     document.body.appendChild(menu);
-
-    document.getElementById("twist-m-perfil").onclick = function() {
-      menu.remove();
-      if (window.abrirPerfilCubista) window.abrirPerfilCubista(eu.e);
-    };
-    document.getElementById("twist-m-config").onclick = function() {
-      menu.remove();
-      if (window.abrirConfiguracoesContaCMS) window.abrirConfiguracoesContaCMS();
-      else if (window.abrirEditorApresentacao) window.abrirEditorApresentacao(eu.e);
-    };
-    document.getElementById("twist-m-termos").onclick = function() {
-      menu.remove();
-      if (window.abrirCentralAjudaSuporteCMS) window.abrirCentralAjudaSuporteCMS();
-    };
-    document.getElementById("twist-m-sair").onclick = sairAgora;
   }
 
-  function injetarControlesTopo() {
-    const header = document.querySelector("header, .top-nav, .nav-flex");
-    if (!header) return;
+  function montarCaixaTopo() {
+    if (document.getElementById("twist-fixed-user-controls")) return;
+    const eu = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
+      ? window.getUsuarioAtualCMS()
+      : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
+    const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
+    const av = perfis[eu.e]?.avatar || "";
+    const ini = (eu.n || "JE").slice(0, 2).toUpperCase();
 
-    // Cria barra fixa no canto superior direito com a Foto + Setinha e o Botao Sair
-    if (!document.getElementById("twist-fixed-user-controls")) {
+    const box = document.createElement("div");
+    box.id = "twist-fixed-user-controls";
+    box.style.cssText = "position:fixed;top:8px;right:14px;z-index:2147483647;display:flex;align-items:center;gap:8px;background:#fff;padding-left:6px;pointer-events:auto;";
+    box.innerHTML = `
+      <div id="twist-foto-menu-trigger" title="Conta, Privacidade e Sair" style="position:relative;width:40px;height:40px;cursor:pointer;">
+        <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:2px solid #e4e6eb;">
+          ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
+        </div>
+        <span style="position:absolute;bottom:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#050505;font-weight:900;">▼</span>
+      </div>
+      <button type="button" id="twist-btn-sair-topo" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:20px;padding:7px 13px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;">🚪 Sair</button>
+    `;
+    document.body.appendChild(box);
+  }
+
+  // Intercepta TODOS os cliques na fase de captura (antes de qualquer outro script do site)
+  window.addEventListener("pointerdown", function(e) {
+    // 1. Clicou no botao Sair do topo
+    if (e.target.closest("#twist-btn-sair-topo")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      executarSairReal();
+      return;
+    }
+    // 2. Clicou na foto com setinha
+    if (e.target.closest("#twist-foto-menu-trigger")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      alternarMenuReal();
+      return;
+    }
+    // 3. Clicou dentro de alguma opcao do menu aberto
+    const acaoEl = e.target.closest("[data-twist-acao]");
+    if (acaoEl) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const acao = acaoEl.getAttribute("data-twist-acao");
+      document.getElementById("twist-menu-conta-fb")?.remove();
       const eu = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
         ? window.getUsuarioAtualCMS()
         : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
-      const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-      const av = perfis[eu.e]?.avatar || "";
-      const ini = (eu.n || "JE").slice(0, 2).toUpperCase();
-
-      const box = document.createElement("div");
-      box.id = "twist-fixed-user-controls";
-      box.style.cssText = "position:fixed;top:8px;right:14px;z-index:2147483646;display:flex;align-items:center;gap:8px;background:#fff;padding-left:6px;";
-      box.innerHTML = `
-        <div id="twist-foto-menu-trigger" title="Conta, Privacidade e Sair" style="position:relative;width:40px;height:40px;cursor:pointer;">
-          <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:2px solid #e4e6eb;">
-            ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
-          </div>
-          <span style="position:absolute;bottom:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#050505;font-weight:900;">▼</span>
-        </div>
-        <button type="button" id="twist-btn-sair-topo" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:20px;padding:7px 13px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;">🚪 Sair</button>
-      `;
-      document.body.appendChild(box);
-
-      document.getElementById("twist-foto-menu-trigger").onclick = function(ev) {
-        ev.stopPropagation();
-        abrirMenuContaFB(this);
-      };
-      document.getElementById("twist-btn-sair-topo").onclick = function(ev) {
-        ev.stopPropagation();
-        sairAgora();
-      };
+      if (acao === "perfil" && window.abrirPerfilCubista) window.abrirPerfilCubista(eu.e);
+      if (acao === "config") {
+        if (window.abrirConfiguracoesContaCMS) window.abrirConfiguracoesContaCMS();
+        else if (window.abrirEditorApresentacao) window.abrirEditorApresentacao(eu.e);
+      }
+      if (acao === "termos" && window.abrirCentralAjudaSuporteCMS) window.abrirCentralAjudaSuporteCMS();
+      if (acao === "sair") executarSairReal();
+      return;
     }
-  }
+    // 4. Clicou fora do menu: fecha o menu
+    if (!e.target.closest("#twist-menu-conta-fb")) {
+      document.getElementById("twist-menu-conta-fb")?.remove();
+    }
+  }, true);
 
-  document.addEventListener("click", function() {
-    document.getElementById("twist-menu-conta-fb")?.remove();
-  });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", injetarControlesTopo);
-  } else {
-    injetarControlesTopo();
-  }
-  setTimeout(injetarControlesTopo, 500);
+  setInterval(montarCaixaTopo, 300);
 })();
 </script>
 </body>
