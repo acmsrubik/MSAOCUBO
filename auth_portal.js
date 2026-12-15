@@ -265,3 +265,13 @@
   }
   setInterval(verificarBloqueioLogin, 400);
 })();
+window.twistLogout = function() {
+    try {
+        localStorage.removeItem("twist_session");
+        localStorage.removeItem("twist_logged_user");
+        localStorage.removeItem("twist_current_user");
+        sessionStorage.clear();
+    } catch(e) {}
+    window.location.hash = "";
+    window.location.reload();
+};
