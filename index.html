@@ -1,11 +1,29 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <script src="sync_mysql.js?v=1"></script>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Twist">
+  <link rel="apple-touch-icon" href="/favicon_twist.png">
+  <link rel="icon" type="image/png" href="/favicon_twist.png?v=300">
+  <style>
+    [data-tab="view-reels"], [data-tab="tab-reels"], #view-reels, #tab-reels { display: none !important; }
+  </style>
+  <script>
+  (function(){
+    var t = (location.hash || "").replace("#","") || localStorage.getItem("cms_aba_ativa");
+    if (t && t !== "tab-feed" && t !== "view-feed") {
+      document.documentElement.style.visibility = "hidden";
+    }
+  })();
+  </script>
   <script src="capa_albuns.js?v=4"></script>
   <script src="fix_resposta_direta.js?v=5"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cubo Mágico MS | Federação & Comunidade Oficial</title>
+  <title>Twist</title>
   <link rel="stylesheet" href="style.css" />
       <style>
     body { background: #f0f2f5 !important; margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #050505; }
@@ -82,7 +100,7 @@
     <header class="top-nav">
     <div class="nav-flex">
       <div class="brand">
-        <div class="logo-cms" onclick="document.querySelector('[data-tab=tab-feed]').click()">CMS</div>
+        <div class="logo-cms" title="Twist - Início" style="background:transparent;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="document.querySelector('[data-tab=tab-feed]').click()"><img src="/favicon_twist.png?v=300" alt="Twist" style="width:36px;height:36px;object-fit:contain;"></div>
         <div class="fb-search-box">
           <span>🔍</span>
           <input type="text" placeholder="Pesquisar no Cubo Mágico MS" />
@@ -155,7 +173,6 @@
             <div class="fb-menu-item" onclick="document.querySelector('[data-tab=tab-dashboard]').click()">📊 Estatísticas do Brasil</div>
             <div class="fb-menu-item" onclick="if(window.abrirMarketplaceCubos) window.abrirMarketplaceCubos()">🛍️ Marketplace de Cubos</div>
             <div class="fb-menu-item" onclick="if(window.abrirGeradorDivulgacao) window.abrirGeradorDivulgacao()">🚀 Divulgar Card & Link</div>
-            <div class="fb-menu-item" onclick="gerarScrambleSidebar()">🧩 Gerar Scramble 3x3</div>
             <div id="sidebar-scramble-box" style="display:none; background:#f8f9fa; padding:10px; border-radius:8px; margin-top:8px; border-left:3px solid #E30613;">
               <small style="font-weight:bold; color:#002454;">Embaralhamento Oficial:</small>
               <div id="sidebar-scramble-txt" style="font-family:monospace; font-size:12px; color:#E30613; margin-top:4px;"></div>
@@ -280,6 +297,46 @@
   <script defer src="marketplace.js?v=9"></script>
   <script defer src="share_card.js?v=1"></script>
   <script defer src="notifications.js?v=2"></script>
-  <script defer src="reels.js?v=10"></script>
+  <script>
+(function() {
+  function salvarAbaAtiva(tabId) {
+    if (!tabId) return;
+    localStorage.setItem("cms_aba_ativa", tabId);
+    if (history.replaceState) history.replaceState(null, "", "#" + tabId);
+  }
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest(".tab-btn[data-tab], [data-tab]");
+    if (btn) salvarAbaAtiva(btn.getAttribute("data-tab"));
+  }, true);
+  window.addEventListener("load", function() {
+    const origAbrir = window.abrirPerfilCubista;
+    if (typeof origAbrir === "function" && !origAbrir._patched) {
+      window.abrirPerfilCubista = function(email, subAba) {
+        if (email) localStorage.setItem("cms_perfil_email_ativo", email);
+        if (subAba) localStorage.setItem("cms_perfil_subaba_ativa", subAba);
+        salvarAbaAtiva("tab-perfil");
+        return origAbrir.apply(this, arguments);
+      };
+      window.abrirPerfilCubista._patched = true;
+    }
+    const savedTab = (location.hash || "").replace("#", "") || localStorage.getItem("cms_aba_ativa");
+    if (savedTab && savedTab !== "tab-feed" && savedTab !== "view-feed") {
+      if (savedTab === "tab-perfil" && typeof window.abrirPerfilCubista === "function") {
+        window.abrirPerfilCubista(localStorage.getItem("cms_perfil_email_ativo") || "", localStorage.getItem("cms_perfil_subaba_ativa") || "publicacoes");
+      } else {
+        const btn = document.querySelector(`.tab-btn[data-tab="${savedTab}"], [data-tab="${savedTab}"]`);
+        if (btn) btn.click();
+      }
+    }
+    document.documentElement.style.visibility = "visible";
+  });
+  setTimeout(function() { document.documentElement.style.visibility = "visible"; }, 1200);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(()=>{});
+}
+</script>
 </body>
 </html>

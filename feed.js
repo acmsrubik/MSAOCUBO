@@ -1,3 +1,89 @@
+window.irParaCubistasAmigosCMS = function() {
+  const b = document.querySelector('[data-tab="tab-amigos"]');
+  if (b) b.click();
+  document.querySelectorAll('.tab-view').forEach(v => v.style.display = 'none');
+  const t = document.getElementById('tab-amigos');
+  if (t) t.style.display = 'block';
+  if (window.renderListaAmigos) window.renderListaAmigos();
+};
+
+window.abrirListaQuemCurtiuCMS = function(postId) {
+  const p = (typeof postsCubistas !== "undefined" ? postsCubistas : []).find(x => String(x.id) === String(postId));
+  if (!p) return;
+  document.getElementById("modal-quem-curtiu-cms")?.remove();
+
+  const lista = Array.isArray(p.listaCurtidas) ? p.listaCurtidas : [];
+  const totalExibido = Math.max(lista.length, p.likes || 0);
+  const outros = Math.max(0, totalExibido - lista.length);
+
+  const itensHtml = lista.map(u => {
+    const ini = (u.nome || "CM").trim().split(/\s+/).map(w => w).slice(0, 2).join("").toUpperCase();
+    const av = window.getAvatarUsuarioCMS
+      ? window.getAvatarUsuarioCMS(u.email, u.nome, ini, 40, "#1877f2")
+      : `<div style="width:40px;height:40px;border-radius:50%;background:#1877f2;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;">${ini}</div>`;
+    return `
+      <div onclick="document.getElementById('modal-quem-curtiu-cms').remove();if(window.abrirPerfilCubista)window.abrirPerfilCubista('${u.email}')" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="position:relative;">
+            ${av}
+            <span style="position:absolute;bottom:-2px;right:-4px;font-size:14px;">${u.reacao || "👍"}</span>
+          </div>
+          <strong style="font-size:14px;color:#050505;">${u.nome}</strong>
+        </div>
+        <span style="font-size:12px;color:#1877f2;font-weight:700;">Ver perfil</span>
+      </div>
+    `;
+  }).join("");
+
+  const m = document.createElement("div");
+  m.id = "modal-quem-curtiu-cms";
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit;";
+  m.innerHTML = `
+    <div style="background:#fff;width:100%;max-width:420px;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.28);overflow:hidden;">
+      <div style="padding:14px 18px;border-bottom:1px solid #e4e6eb;display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:16px;color:#050505;">👍❤️ Reações (${totalExibido})</strong>
+        <button type="button" onclick="document.getElementById('modal-quem-curtiu-cms').remove()" style="width:30px;height:30px;border-radius:50%;border:none;background:#e4e6eb;font-weight:bold;cursor:pointer;">✕</button>
+      </div>
+      <div style="padding:10px 12px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+        ${itensHtml || (outros === 0 ? '<div style="text-align:center;color:#65676b;padding:20px;">Nenhuma curtida ainda. Seja o primeiro!</div>' : '')}
+        ${outros > 0 ? `<div style="padding:10px;text-align:center;font-size:12px;color:#65676b;border-top:1px solid #f0f2f5;margin-top:4px;">+ ${outros} outros cubistas da comunidade</div>` : ""}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(m);
+};
+
+window.alternarCurtidaIndividualCMS = function(postId, emoji = "👍") {
+  const p = (typeof postsCubistas !== "undefined" ? postsCubistas : []).find(x => String(x.id) === String(postId));
+  if (!p) return;
+  const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Cubista", e: "cubista@msaocubo.com" };
+  p.reacoes = p.reacoes || {};
+  p.listaCurtidas = Array.isArray(p.listaCurtidas) ? p.listaCurtidas : [];
+  p.reacoesPorUsuario = p.reacoesPorUsuario || {};
+
+  const idx = p.listaCurtidas.findIndex(u => (u.email || "").toLowerCase() === (eu.e || "").toLowerCase());
+  if (idx !== -1) {
+    const anterior = p.listaCurtidas[idx].reacao || "👍";
+    p.reacoes[anterior] = Math.max(0, (p.reacoes[anterior] || 1) - 1);
+    if (anterior === emoji) {
+      p.listaCurtidas.splice(idx, 1);
+      delete p.reacoesPorUsuario[eu.e];
+    } else {
+      p.listaCurtidas[idx].reacao = emoji;
+      p.reacoesPorUsuario[eu.e] = emoji;
+      p.reacoes[emoji] = (p.reacoes[emoji] || 0) + 1;
+    }
+  } else {
+    p.listaCurtidas.push({ nome: eu.n, email: eu.e, reacao: emoji || "👍" });
+    p.reacoesPorUsuario[eu.e] = emoji || "👍";
+    p.reacoes[emoji || "👍"] = (p.reacoes[emoji || "👍"] || 0) + 1;
+  }
+  if (typeof salvarFeed === "function") salvarFeed();
+  if (typeof renderFeed === "function") renderFeed();
+  if (typeof window.renderPerfilUsuario === "function") window.renderPerfilUsuario();
+};
+
 window.formatarDataPostFB = function(p) {
   if (p.id && typeof p.id === "number" && p.id > 1600000000000) {
     const d = new Date(p.id);
@@ -98,8 +184,7 @@ window.getFotoAvatarCMS = function(nome, iniciais, size, bg) {
     if (s.n && nome.toLowerCase().startsWith(s.n.toLowerCase()) && perfis[s.e]?.avatar) {
       foto = perfis[s.e].avatar;
     } else if (nome.toLowerCase().includes("jefferson")) {
-      const k = Object.keys(perfis).find(e => perfis[e]?.avatar);
-      if (k) foto = perfis[k].avatar;
+      foto = "";
     }
   }
   const ini = (iniciais || (nome || "CM").slice(0, 2)).toUpperCase();
@@ -112,7 +197,7 @@ window.getFotoAvatarCMS = function(nome, iniciais, size, bg) {
 window.aplicarFotoPerfilGlobal = function() {
   const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
   const s = JSON.parse(localStorage.getItem("cms_s") || "null") || { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
-  const foto = perfis[s.e]?.avatar || Object.values(perfis).find(x => x && x.avatar)?.avatar || "";
+  const foto = perfis[s.e]?.avatar || "";
   if (!foto) return;
 
   const btnTopo = document.getElementById("btn-topo-meu-perfil");
@@ -144,11 +229,11 @@ window.getAvatarUsuarioCMS = function(email, nome, iniciais, size = 38, bg = "#0
     foto = perfis[email].avatar;
   } else if (nome) {
     const uMatch = usuarios.find(u => u.n && nome.toLowerCase().startsWith(u.n.toLowerCase()));
-    if (uMatch && perfis[uMatch.e]?.avatar) foto = perfis[uMatch.e].avatar;
+    if (!email && uMatch && perfis[uMatch.e]?.avatar) foto = perfis[uMatch.e].avatar;
     else if (sessao && sessao.n && nome.toLowerCase().startsWith(sessao.n.toLowerCase()) && perfis[sessao.e]?.avatar) {
       foto = perfis[sessao.e].avatar;
     } else {
-      const primeiroEmail = Object.keys(perfis).find(k => perfis[k]?.avatar && nome.toLowerCase().includes("jefferson"));
+      const primeiroEmail = null;
       if (primeiroEmail) foto = perfis[primeiroEmail].avatar;
     }
   }
@@ -220,7 +305,9 @@ function publicarNoFeed() {
   let midiaFinal = midiaBase64Temp, tipoFinal = tipoMidiaTemp;
   if (!midiaFinal && urlDigitada) { const res = extrairUrlMidia(urlDigitada); midiaFinal = res.src; tipoFinal = res.tipo; }
   if (!texto && !tempo && !midiaFinal) return alert("Escreva algo, adicione foto/vídeo ou registre um tempo!");
-  postsCubistas.unshift({ id: Date.now(), autor: (JSON.parse(localStorage.getItem("cms_s")||"null")?.n || "Jefferson"), autorEmail: (JSON.parse(localStorage.getItem("cms_s")||"null")?.e || "jefferson@cubomagicoms.com.br"), iniciais: (JSON.parse(localStorage.getItem("cms_s")||"null")?.n || "Jefferson").slice(0,2).toUpperCase(), data: "Agora mesmo", texto: texto || (tempo ? `Novo tempo no ${mod}!` : ""), tempo, mod, scramble, midia: midiaFinal, tipoMidia: tipoFinal, reacoes: { "👍": 0, "❤️": 0, "🔥": 0, "🤯": 0, "👏": 0 }, minhaReacao: "", comentarios: [] });
+  const euPub = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : (JSON.parse(localStorage.getItem("cms_s")||"null") || {});
+  const uidPub = euPub.uid || (euPub.e && window.getUidPorEmailCMS ? window.getUidPorEmailCMS(euPub.e) : "");
+  postsCubistas.unshift({ id: Date.now(), autorUid: uidPub, autor: (euPub.n || "Cubista"), autorEmail: (euPub.e || ""), iniciais: (JSON.parse(localStorage.getItem("cms_s")||"null")?.n || "Jefferson").slice(0,2).toUpperCase(), data: "Agora mesmo", texto: texto || (tempo ? `Novo tempo no ${mod}!` : ""), tempo, mod, scramble, midia: midiaFinal, tipoMidia: tipoFinal, reacoes: { "👍": 0, "❤️": 0, "🔥": 0, "🤯": 0, "👏": 0 }, minhaReacao: "", comentarios: [] });
   salvarFeed();
   ["feed-texto","feed-tempo","feed-scramble","feed-url-midia"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   document.getElementById("nome-arquivo-midia").textContent = "Nenhum arquivo selecionado";
@@ -229,20 +316,42 @@ function publicarNoFeed() {
   document.getElementById("feed-midia-box").style.display = "none";
   renderFeed();
 }
-function reagirPost(id, emoji) {
-  const p = postsCubistas.find(x => x.id === id);
+window.reagirPost = function(id, emoji = "👍") {
+  const p = postsCubistas.find(x => String(x.id) === String(id));
   if (!p) return;
-  if (p.minhaReacao === emoji) { p.reacoes[emoji] = Math.max(0, (p.reacoes[emoji] || 1) - 1); p.minhaReacao = ""; }
-  else { if (p.minhaReacao) p.reacoes[p.minhaReacao] = Math.max(0, (p.reacoes[p.minhaReacao] || 1) - 1); p.reacoes[emoji] = (p.reacoes[emoji] || 0) + 1; p.minhaReacao = emoji; }
-  salvarFeed(); renderFeed();
-}
+  const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Cubista", e: "cubista@msaocubo.com" };
+  p.reacoes = p.reacoes || {};
+  p.listaCurtidas = Array.isArray(p.listaCurtidas) ? p.listaCurtidas : [];
+  p.reacoesPorUsuario = p.reacoesPorUsuario || {};
+
+  const idx = p.listaCurtidas.findIndex(u => (u.email || "").toLowerCase() === (eu.e || "").toLowerCase());
+  if (idx !== -1) {
+    const anterior = p.listaCurtidas[idx].reacao || "👍";
+    p.reacoes[anterior] = Math.max(0, (p.reacoes[anterior] || 1) - 1);
+    if (anterior === emoji) {
+      p.listaCurtidas.splice(idx, 1);
+      delete p.reacoesPorUsuario[eu.e];
+    } else {
+      p.listaCurtidas[idx].reacao = emoji;
+      p.reacoesPorUsuario[eu.e] = emoji;
+      p.reacoes[emoji] = (p.reacoes[emoji] || 0) + 1;
+    }
+  } else {
+    p.listaCurtidas.push({ nome: eu.n, email: eu.e, reacao: emoji });
+    p.reacoesPorUsuario[eu.e] = emoji;
+    p.reacoes[emoji] = (p.reacoes[emoji] || 0) + 1;
+  }
+  salvarFeed();
+  renderFeed();
+  if (typeof window.renderPerfilUsuario === "function") window.renderPerfilUsuario();
+};
 
 function comentarFeed(id, e) {
   e.preventDefault();
   const inp = document.getElementById(`inp-com-${id}`);
   if (!inp || !inp.value.trim()) return;
   const p = postsCubistas.find(x => x.id === id);
-  if (p) { p.comentarios.push({ id: Date.now(), autor: "Jefferson", texto: inp.value.trim(), likes: 0, liked: false, respostas: [] }); salvarFeed(); renderFeed(); }
+  if (p) { const euC = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Cubista" }; p.comentarios.push({ id: Date.now(), autor: euC.n, texto: inp.value.trim(), likes: 0, liked: false, respostas: [] }); salvarFeed(); renderFeed(); }
 }
 
 function curtirComentario(postId, comId) {
@@ -416,20 +525,43 @@ window.renderFeed = function() {
   const box = document.getElementById("feed-lista");
   if (!box) return;
   const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
+  const meuEm = (eu.e || "").toLowerCase().trim();
   const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-  const meusAmigos = new Set((perfis[eu.e]?.amigos || []).map(a => a.toLowerCase()));
+  const chavePerfilEu = Object.keys(perfis).find(k => k.toLowerCase().trim() === meuEm) || eu.e;
+  const listaAmigosRaw = perfis[chavePerfilEu]?.amigos || [];
+  const meusAmigos = new Set();
+  listaAmigosRaw.forEach(a => {
+    const emAm = String(a || "").toLowerCase().trim();
+    if (!emAm) return;
+    meusAmigos.add(emAm);
+    const kAm = Object.keys(perfis).find(k => k.toLowerCase().trim() === emAm);
+    if (kAm && perfis[kAm]?.nome) meusAmigos.add(perfis[kAm].nome.toLowerCase().trim());
+  });
 
+  const meuUidFeed = window.getMeuUidCMS ? window.getMeuUidCMS() : "";
   const listaFiltrada = postsCubistas.filter(p => {
+    const pUid = p.autorUid || (p.autorEmail && window.getUidPorEmailCMS ? window.getUidPorEmailCMS(p.autorEmail) : "");
+    if (meuUidFeed && pUid && window.ehBloqueadoEntreUidsCMS && window.ehBloqueadoEntreUidsCMS(meuUidFeed, pUid)) return false;
+    const pEm = (p.autorEmail || "").toLowerCase().trim();
+    const pAu = (p.autor || "").toLowerCase().trim();
+    const ehMeu = Boolean(meuEm) && (pEm === meuEm || (eu.n && pAu === eu.n.toLowerCase().trim()));
+    const ehOficial = (p.autor || "").includes("Oficial") || (p.autor || "").includes("MS AO CUBO");
+    const ehAmigo = meusAmigos.has(pEm) || meusAmigos.has(pAu) || Boolean(meuUidFeed && pUid && window.saoAmigosPorUidCMS && window.saoAmigosPorUidCMS(meuUidFeed, pUid));
+
     if (filtroAtivoFeed === "amigos") {
-      return p.autorEmail === eu.e || meusAmigos.has((p.autor || "").toLowerCase());
+      return ehMeu || ehAmigo;
     }
+    if (!ehMeu && !ehOficial && !ehAmigo) {
+      return false;
+    }
+    if (!(ehMeu || ehAmigo)) return false;
     if (filtroAtivoFeed === "solves") {
       return Boolean(p.tempo && String(p.tempo).trim());
     }
     if (filtroAtivoFeed === "midias") {
-      return Boolean(p.midia) || Boolean(extrairIdYoutubeFB(p.texto));
+      return (ehMeu || ehAmigo) && (Boolean(p.midia) || Boolean(extrairIdYoutubeFB(p.texto)));
     }
-    return true;
+    return ehMeu || ehAmigo;
   });
 
   const abasFeed = [
@@ -446,11 +578,18 @@ window.renderFeed = function() {
 
   const cardsHtml = listaFiltrada.length ? listaFiltrada.map(p => {
     const totalReacoes = Object.values(p.reacoes || {}).reduce((a, b) => a + b, 0);
+    const minhaReaIndiv = (p.reacoesPorUsuario && eu.e) ? p.reacoesPorUsuario[eu.e] : "";
     const emojisAtivos = Object.entries(p.reacoes || {}).filter(([_, qtd]) => qtd > 0).map(([em]) => em).join("");
     const htmlMidia = window.renderMidiaOuLinkFB(p);
     const htmlComentarios = (p.comentarios || []).map(c => `<div style="margin-bottom:8px;"><div class="comment-bubble"><strong onclick="window.abrirPerfilPorNome('${c.autor.replace(/'/g, "\\'")}')" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" style="cursor:pointer;color:#050505;">${c.autor}:</strong> ${c.texto}</div><div class="comment-meta"><span style="color:${c.liked ? "#E30613" : "#65676b"}" onclick="curtirComentario(${p.id}, ${c.id})">👍 Curtir ${c.likes > 0 ? `(${c.likes})` : ""}</span><span onclick="responderComentario(${p.id}, ${c.id})">Responder</span></div>${(c.respostas || []).length ? `<div class="reply-list">${c.respostas.map(r => `<div style="margin-bottom:4px;"><div class="comment-bubble" style="background:#e9ebee;"><strong onclick="window.abrirPerfilPorNome('${r.autor.replace(/'/g, "\\'")}')" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" style="cursor:pointer;color:#050505;">${r.autor}:</strong> ${r.texto}</div></div>`).join("")}</div>` : ""}</div>`).join("");
-    return `<div class="social-card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative;">${window.getAvatarUsuarioCMS(p.autorEmail, p.autor, p.iniciais, 38, "#002454")}<div><strong onclick="window.abrirPerfilPorNome('${p.autor.replace(/'/g, "\\'")}')" onmouseenter="window.mostrarHoverCardPerfil(event, '${p.autor.replace(/'/g, "\\'")}')" onmouseleave="window.esconderHoverCardPerfil()" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" style="color:#002454;font-size:14px;display:block;cursor:pointer;">${p.autor}</strong><span style="font-size:12px;color:#65676b;">${window.formatarDataPostFB(p)}</span></div><button type="button" onclick="window.toggleMenuPostFB(event, ${p.id})" title="Mais opções" style="margin-left:auto;width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:#65676b;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">•••</button></div>${p.texto ? `<p style="font-size:14px;line-height:1.45;margin-bottom:6px;">${window.linkificarTextoFB(p.texto)}</p>` : ""}${p.tempo ? `<div class="solve-badge"><strong style="font-size:18px;color:#002454;">⏱️ ${p.tempo}</strong> <span style="font-size:12px;color:#E30613;font-weight:bold;">(${p.mod})</span>${p.scramble ? `<div style="font-family:monospace;font-size:12px;color:#555;margin-top:4px;">Scramble: ${p.scramble}</div>` : ""}</div>` : ""}${htmlMidia}<div style="display:flex;justify-content:space-between;font-size:12px;color:#65676b;margin-top:10px;padding-bottom:6px;"><span>${emojisAtivos} ${totalReacoes > 0 ? totalReacoes + " reações" : "Seja o primeiro a reagir"}</span><span>${(p.comentarios || []).length} comentários</span></div><div class="social-actions" style="margin-top:0;"><div class="reaction-wrapper"><div class="reaction-bar">${["👍","❤️","🔥","🤯","👏"].map(em => `<button type="button" class="react-emoji" onclick="reagirPost(${p.id}, '${em}')">${em}</button>`).join("")}</div><button type="button" class="btn-social-gray" style="width:100%;color:${p.minhaReacao ? "#E30613" : "#002454"}" onclick="reagirPost(${p.id}, '👍')">${p.minhaReacao || "👍"} ${p.minhaReacao ? "Reagiu" : "Curtir"}</button></div><button type="button" class="btn-social-gray" style="flex:1;margin-left:8px;" onclick="document.getElementById('inp-com-${p.id}').focus()">💬 Comentar</button></div><div style="margin-top:12px;padding-top:10px;border-top:1px solid #eee;">${htmlComentarios}<form onsubmit="comentarFeed(${p.id}, event)" style="display:flex;gap:8px;margin-top:6px;"><input type="text" id="inp-com-${p.id}" placeholder="Escreva um comentário..." style="flex:1;background:#f0f2f5;border:none;border-radius:18px;padding:8px 14px;font-size:13px;outline:none;"><button type="submit" class="btn-social-red" style="padding:6px 14px;font-size:12px;">Enviar</button></form></div></div>`;
-  }).join("") : `<div class="social-card" style="text-align:center;padding:32px;color:#65676b;"><div style="font-size:15px;font-weight:700;margin-bottom:8px;">Nenhuma publicação encontrada neste filtro.</div><button type="button" onclick="window.setFiltroFeedCMS('todos')" style="padding:8px 16px;border:none;border-radius:18px;background:#1877f2;color:#fff;font-weight:700;cursor:pointer;">Ver todas as publicações</button></div>`;
+    return `<div class="social-card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative;">${(() => {
+      const perfAutor = (p.autorUid && window.getPerfilPorUidCMS) ? window.getPerfilPorUidCMS(p.autorUid) : null;
+      const nomeReal = perfAutor?.nome || p.autor || "Cubista";
+      const emailReal = perfAutor?.email || p.autorEmail || "";
+      const iniReal = nomeReal.split(" ").map(x => x || "").join("").slice(0, 2).toUpperCase();
+      return `${window.getAvatarUsuarioCMS(emailReal, nomeReal, iniReal, 38, "#002454")}<div><strong onclick="if('${emailReal}'){window.abrirPerfilCubista('${emailReal}');}else{window.abrirPerfilPorNome('${nomeReal.replace(/'/g, "\'")}');}"`;
+    })()} onmouseenter="window.mostrarHoverCardPerfil(event, '${p.autor.replace(/'/g, "\\'")}')" onmouseleave="window.esconderHoverCardPerfil()" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" style="color:#002454;font-size:14px;display:block;cursor:pointer;">${(() => { const pf = (p.autorUid && window.getPerfilPorUidCMS) ? window.getPerfilPorUidCMS(p.autorUid) : null; return pf?.nome || p.autor; })()}${window.getFlagPorNomeOuEmailCMS ? window.getFlagPorNomeOuEmailCMS(((p.autorUid && window.getPerfilPorUidCMS) ? window.getPerfilPorUidCMS(p.autorUid)?.email : null) || p.autorEmail, p.autor) : ""}</strong><span style="font-size:12px;color:#65676b;">${window.formatarDataPostFB(p)}</span></div><button type="button" onclick="window.toggleMenuPostFB(event, ${p.id})" title="Mais opções" style="margin-left:auto;width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:#65676b;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">•••</button></div>${p.texto ? `<p style="font-size:14px;line-height:1.45;margin-bottom:6px;">${window.linkificarTextoFB(p.texto)}</p>` : ""}${p.tempo ? `<div class="solve-badge"><strong style="font-size:18px;color:#002454;">⏱️ ${p.tempo}</strong> <span style="font-size:12px;color:#E30613;font-weight:bold;">(${p.mod})</span>${p.scramble ? `<div style="font-family:monospace;font-size:12px;color:#555;margin-top:4px;">Scramble: ${p.scramble}</div>` : ""}</div>` : ""}${htmlMidia}<div style="display:flex;justify-content:space-between;font-size:12px;color:#65676b;margin-top:10px;padding-bottom:6px;"><span onclick="window.abrirListaQuemCurtiuCMS(${p.id})" style="cursor:pointer;font-weight:600;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" title="Clique para ver quem curtiu">${emojisAtivos} ${totalReacoes > 0 ? totalReacoes + (totalReacoes === 1 ? " reação" : " reações") : "Seja o primeiro a reagir"}</span><span>${(p.comentarios || []).length} comentários</span></div><div class="social-actions" style="margin-top:0;"><div class="reaction-wrapper"><div class="reaction-bar">${["👍","❤️","🔥","🤯","👏"].map(em => `<button type="button" class="react-emoji" onclick="window.alternarCurtidaIndividualCMS(${p.id}, '${em}')">${em}</button>`).join("")}</div><button type="button" class="btn-social-gray" style="width:100%;color:${minhaReaIndiv ? "#1877f2" : "#002454"};font-weight:${minhaReaIndiv ? "800" : "700"};" onclick="window.alternarCurtidaIndividualCMS(${p.id}, '👍')">${minhaReaIndiv || "👍"} ${minhaReaIndiv ? "Curtiu" : "Curtir"}</button></div><button type="button" class="btn-social-gray" style="flex:1;margin-left:8px;" onclick="document.getElementById('inp-com-${p.id}').focus()">💬 Comentar</button></div><div style="margin-top:12px;padding-top:10px;border-top:1px solid #eee;">${htmlComentarios}<form onsubmit="comentarFeed(${p.id}, event)" style="display:flex;gap:8px;margin-top:6px;"><input type="text" id="inp-com-${p.id}" placeholder="Escreva um comentário..." style="flex:1;background:#f0f2f5;border:none;border-radius:18px;padding:8px 14px;font-size:13px;outline:none;"><button type="submit" class="btn-social-red" style="padding:6px 14px;font-size:12px;">Enviar</button></form></div></div>`;
+  }).join("") : `<div class="social-card" style="text-align:center;padding:32px;color:#65676b;"><div style="font-size:15px;font-weight:700;margin-bottom:8px;">Nenhuma publicação encontrada neste filtro.</div><button type="button" onclick="(function(){const b=document.querySelector('[data-tab=\'tab-amigos\']');if(b){b.click();}else{document.querySelectorAll('.tab-view').forEach(v=>v.style.display='none');const t=document.getElementById('tab-amigos');if(t)t.style.display='block';}if(window.renderListaAmigos)window.renderListaAmigos();})()" style="background:#1877f2;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:700;cursor:pointer;">Adicionar amigo</button></div>`;
   box.innerHTML = barraFiltrosHtml + cardsHtml;
   if (typeof renderTopPostWidget === "function") renderTopPostWidget();
 }
@@ -487,7 +626,7 @@ function renderTopPostWidget() {
   if (!box || !postsCubistas.length) return;
   const top = [...postsCubistas].sort((a, b) => Object.values(b.reacoes || {}).reduce((x, y) => x + y, 0) - Object.values(a.reacoes || {}).reduce((x, y) => x + y, 0)).at(0);
   const total = Object.values(top.reacoes || {}).reduce((x, y) => x + y, 0);
-  box.innerHTML = `<div style="background:#f8f9fa;padding:10px;border-radius:8px;border:1px solid #eee;"><strong style="font-size:12px;color:#002454;display:block;">${top.autor}</strong><p style="font-size:12px;color:#333;margin:5px 0;line-height:1.35;">${(top.texto || top.tempo).slice(0, 95)}${(top.texto || "").length > 95 ? "..." : ""}</p><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span style="font-size:11px;font-weight:bold;color:#E30613;">🔥 ${total} reações</span><button type="button" onclick="reagirPost(${top.id}, '🔥')" style="background:#002454;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Dar Like</button></div></div>`;
+  box.innerHTML = `<div style="background:#f8f9fa;padding:10px;border-radius:8px;border:1px solid #eee;"><strong style="font-size:12px;color:#002454;display:block;">${top.autor}</strong><p style="font-size:12px;color:#333;margin:5px 0;line-height:1.35;">${(top.texto || top.tempo).slice(0, 95)}${(top.texto || "").length > 95 ? "..." : ""}</p><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span style="font-size:11px;font-weight:bold;color:#E30613;">🔥 ${total} reações</span><button type="button" onclick="window.alternarCurtidaIndividualCMS(${top.id}, '🔥')" style="background:#002454;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Dar Like</button></div></div>`;
 }
 
 let listaCompsWCA = [], idxComp = 0;
@@ -530,7 +669,7 @@ renderFeed();
 window.sincronizarAvataresDOM = function() {
   const s = JSON.parse(localStorage.getItem("cms_s") || "null") || { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
   const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-  const foto = perfis[s.e]?.avatar || Object.values(perfis).find(x => x && x.avatar)?.avatar || "";
+  const foto = perfis[s.e]?.avatar || "";
   if (!foto) return;
   document.querySelectorAll(".fb-nav-right button, .fb-nav-right div, .fb-left div, .social-card div").forEach(el => {
     if (el.children.length === 0 && /^(JE|JF)$/i.test(el.textContent.trim())) {
@@ -595,4 +734,48 @@ document.addEventListener("DOMContentLoaded", window.sincronizarAvataresDOM);
       }
     });
   }, 1200);
+})();
+
+
+(function syncIdentidadeGlobalLogin() {
+  function aplicar() {
+    const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : null;
+    if (!eu || !eu.e) return;
+    const palavras = (eu.n || "Cubista").trim().split(/\s+/);
+    const primeiro = palavras[0].charAt(0).toUpperCase() + palavras[0].slice(1);
+    const ini = palavras.length > 1
+      ? (palavras[0][0] + palavras[palavras.length - 1][0]).toUpperCase()
+      : palavras[0].slice(0, 2).toUpperCase();
+
+    const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
+    if (localStorage.getItem("cms_avatar_perfil") && eu.e === "jefferson@cubomagicoms.com.br") {
+      perfis[eu.e] = perfis[eu.e] || {};
+      if (!perfis[eu.e].avatar) perfis[eu.e].avatar = localStorage.getItem("cms_avatar_perfil");
+      localStorage.setItem("cms_perfis_v1", JSON.stringify(perfis));
+      localStorage.removeItem("cms_avatar_perfil");
+    }
+    const avUrl = perfis[eu.e]?.avatar || "";
+
+    const bolinha = (tam) => avUrl
+      ? `<img src="${avUrl}" style="width:${tam}px;height:${tam}px;border-radius:50%;object-fit:cover;display:block;">`
+      : `<div style="width:${tam}px;height:${tam}px;border-radius:50%;background:#1877f2;color:#fff;font-weight:800;font-size:${Math.round(tam*0.36)}px;display:flex;align-items:center;justify-content:center;">${ini}</div>`;
+
+    const sideAv = document.getElementById("sidebar-user-avatar");
+    if (sideAv) { sideAv.style.background = "transparent"; sideAv.innerHTML = bolinha(42); }
+    const sideName = document.getElementById("sidebar-user-name");
+    if (sideName) sideName.textContent = primeiro;
+
+    const feedAv = document.getElementById("feed-user-avatar");
+    if (feedAv) { feedAv.style.background = "transparent"; feedAv.innerHTML = bolinha(38); }
+    const inpPost = document.getElementById("feed-texto");
+    if (inpPost) inpPost.placeholder = `No que você está treinando hoje, ${primeiro}?`;
+
+    const navRight = document.querySelector(".fb-nav-right");
+    if (navRight && navRight.lastElementChild) {
+      navRight.lastElementChild.innerHTML = bolinha(38);
+    }
+  }
+  window.addEventListener("DOMContentLoaded", aplicar);
+  setTimeout(aplicar, 80);
+  setTimeout(aplicar, 350);
 })();

@@ -18,7 +18,18 @@
     return ok;
   }
 
-  function saveStories(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
+  function saveStories(arr) {
+    while (arr.length > 0) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(arr));
+        return true;
+      } catch (e) {
+        arr.shift();
+      }
+    }
+    alert("Arquivo muito grande para o navegador! Tente uma foto ou vídeo mais leve.");
+    return false;
+  }
 
   window.renderBarraStories = function() {
     const alvo = document.querySelector("#tab-feed .feed-box") || document.querySelector("#feed-texto")?.closest(".social-card")?.parentElement;
@@ -31,8 +42,13 @@
     }
     const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
     const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-    const foto = perfis[eu.e]?.avatar || Object.values(perfis).find(x => x && x.avatar)?.avatar || "";
-    const lista = getStories();
+    const foto = perfis[eu.e]?.avatar || "";
+    const meusAmigosSt = new Set((perfis[eu.e]?.amigos || []).map(a => a.toLowerCase()));
+    const lista = getStories().filter(s => {
+      const ehMeu = (s.autorEmail || "").toLowerCase() === (eu.e || "").toLowerCase();
+      const aut = (s.autor || "").toLowerCase();
+      return ehMeu || aut.includes("oficial") || meusAmigosSt.has(aut);
+    });
 
     const gruposMap = new Map();
     lista.forEach((st, idxOriginal) => {
@@ -45,7 +61,7 @@
     const cards = window._gruposStories.map((grupo, gIdx) => {
       const st = grupo.at(0);
       const qtd = grupo.length;
-      const av = perfis[st.autorEmail]?.avatar || foto;
+      const av = perfis[st.autorEmail]?.avatar || "";
       const mid = st.tipo === "texto" || !st.midia
         ? `<div style="width:100%;height:100%;background:${st.fundoCor||'linear-gradient(135deg,#1877f2,#002454)'};display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;color:${st.textoCor||'#fff'};font-weight:800;font-size:13px;">${st.textoOverlay || st.sticker || "🎵"}</div>`
         : (st.tipo === "video"
@@ -219,7 +235,7 @@
       <div style="position:relative;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:14px;box-sizing:border-box;">
         <button onclick="window.verGrupoStory(${gIdx}, ${sIdx - 1})" style="position:absolute;left:28px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:none;background:rgba(255,255,255,0.2);color:#fff;font-size:22px;cursor:pointer;z-index:30;">‹</button>
         <button onclick="window.verGrupoStory(${gIdx}, ${sIdx + 1})" style="position:absolute;right:28px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:none;background:rgba(255,255,255,0.2);color:#fff;font-size:22px;cursor:pointer;z-index:30;">›</button>
-        <div style="position:relative;width:270px;height:480px;aspect-ratio:9/16;background:${st.fundoCor||'#111'};border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;">
+        <div style="position:relative;height:min(540px, 65vh);aspect-ratio:9/16;width:auto;background:${st.fundoCor||'#111'};border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;">
           <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:20;">${barras}</div>
           <div style="position:absolute;top:22px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:20;color:#fff;">
             <div style="min-width:0;"><div style="font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;">${st.autor} <span style="font-weight:400;opacity:0.85;">${window.formatarHoraStory(st.criadoEm)}</span></div>${st.musica ? `<div style="font-size:10px;opacity:0.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${st.musica.titulo}</div>` : ""}</div>
@@ -462,14 +478,33 @@
   window.uploadMidiaSt = function(inp) {
     const f = inp.files && inp.files[0];
     if (!f) return;
+    window._storyEd._rawFile = f;
     window._storyEd.isLive = false;
-    window._storyEd.tipo = f.type.startsWith("video") ? "video" : "imagem";
+    const isVid = f.type.startsWith("video");
+    window._storyEd.tipo = isVid ? "video" : "imagem";
     const r = new FileReader();
-    r.onload = (e) => { window._storyEd.midia = e.target.result; window.atualizarPrevStory(); };
+    r.onload = (e) => {
+      if (isVid) {
+        window._storyEd.midia = URL.createObjectURL(f);
+        window.atualizarPrevStory();
+      } else {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height, maxH = 1280;
+          if (h > maxH) { w = Math.round(w * (maxH / h)); h = maxH; }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          window._storyEd.midia = c.toDataURL("image/jpeg", 0.86);
+          window.atualizarPrevStory();
+        };
+        img.src = e.target.result;
+      }
+    };
     r.readAsDataURL(f);
   };
 
-  window.publicarStory = function() {
+  window.publicarStory = async function() {
     const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
     if (window._storyEd.isLive) {
       const vid = document.getElementById("st-live-vid");
@@ -482,8 +517,30 @@
     }
     if (!window._storyEd.midia && !window._storyEd.textoOverlay && !window._storyEd.sticker && !window._storyEd.musica) return alert("Digite um texto ou escolha uma foto/vídeo!");
     if (!window._storyEd.midia) window._storyEd.tipo = "texto";
+    let midiaFinal = window._storyEd.midia || "";
+    try {
+      let blobEnvio = null, ext = "jpg";
+      if (window._storyEd._rawFile && window._storyEd.tipo === "video") {
+        blobEnvio = window._storyEd._rawFile;
+        ext = (blobEnvio.name.split(".").pop() || "mp4").toLowerCase();
+      } else if (midiaFinal.startsWith("data:")) {
+        const resp = await fetch(midiaFinal);
+        blobEnvio = await resp.blob();
+        ext = blobEnvio.type.includes("png") ? "png" : "jpg";
+      }
+      if (blobEnvio) {
+        const up = await fetch("/api/stories/upload?ext=" + ext, { method: "POST", body: blobEnvio });
+        if (up.ok) {
+          const j = await up.json();
+          if (j.url) midiaFinal = j.url;
+        }
+      }
+    } catch (err) { console.warn("Upload servidor fallback:", err); }
+
+    const dadosStory = { ...window._storyEd, midia: midiaFinal };
+    delete dadosStory._rawFile;
     const arr = getStories();
-    arr.push({ id: Date.now(), criadoEm: Date.now(), autor: eu.n, autorEmail: eu.e, ...window._storyEd });
+    arr.push({ id: Date.now(), criadoEm: Date.now(), autor: eu.n, autorEmail: eu.e, ...dadosStory });
     saveStories(arr);
     window.fecharCriadorStory();
     window.renderBarraStories();
@@ -506,7 +563,7 @@
     window.fecharCriadorStory();
     const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
     const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-    const foto = perfis[eu.e]?.avatar || Object.values(perfis).find(x => x && x.avatar)?.avatar || "";
+    const foto = perfis[eu.e]?.avatar || "";
     window._storyEd = { tipo: "imagem", midia: "", filtro: "none", musica: null, textoOverlay: "", textoCor: "#ffffff", horaOverlay: "", sticker: "", fundoCor: "linear-gradient(180deg,#8c6d62,#b91c1c)", zoom: 1, rot: 0, isLive: modo === "live" };
     const m = document.createElement("div");
     m.id = "fb-story-creator";
@@ -523,30 +580,37 @@
             ${foto ? `<img src="${foto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">` : `<div style="width:44px;height:44px;border-radius:50%;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${eu.n.slice(0,2).toUpperCase()}</div>`}
             <strong style="font-size:15px;">${eu.n}</strong>
           </div>
-          <label style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;background:#e7f3ff;color:#1877f2;font-weight:700;font-size:14px;">
-            <span style="width:34px;height:34px;border-radius:50%;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;">📷</span>
-            Escolher Foto ou Vídeo
+          <label style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:#e7f3ff;color:#1877f2;cursor:pointer;font-weight:700;font-size:15px;">
+            <span style="width:36px;height:36px;border-radius:50%;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;">🖼️</span>
+            Escolher foto ou vídeo
             <input type="file" accept="image/*,video/*" onchange="window.uploadMidiaSt(this)" style="display:none;">
           </label>
-                    <button type="button" onclick="window.abrirCameraRapidaStory()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;">📸</span>Tirar foto ou gravar vídeo</button>
-          <button type="button" onclick="window.fecharCriadorStory();window.iniciarTransmissaoLiveFB()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;">🔴</span>Fazer live</button>
-          <button type="button" onclick="window.toggleSecaoStory('sec-st-texto')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-weight:900;">Aa</span>Adicionar texto</button>
-          <div id="sec-st-texto" style="display:none;background:#f0f2f5;padding:10px;border-radius:8px;">
-            <div style="display:flex;gap:6px;"><input oninput="window._storyEd.textoOverlay=this.value;window.atualizarPrevStory()" placeholder="Digite o texto..." style="flex:1;padding:7px;border:1px solid #ccc;border-radius:6px;"><input type="color" value="#ffffff" onchange="window._storyEd.textoCor=this.value;window.atualizarPrevStory()" style="width:34px;height:32px;border:none;"></div>
-            <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">${["🧊","⏱️","🏆","🔥","🇧🇷","🥇",""].map(s => `<button type="button" onclick="window._storyEd.sticker='${s}';window.atualizarPrevStory()" style="padding:3px 7px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;">${s||"✕"}</button>`).join("")}</div>
+
+          <button type="button" onclick="window.toggleSecaoStory('sec-st-texto')" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:600;font-size:15px;color:#050505;text-align:left;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+            <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;color:#050505;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">Aa</span>
+            Adicionar texto
+          </button>
+          <div id="sec-st-texto" style="display:none;background:#f0f2f5;padding:12px;border-radius:8px;">
+            <input oninput="window._storyEd.textoOverlay=this.value;window.atualizarPrevStory()" placeholder="Comece a digitar..." style="width:100%;padding:9px 10px;border:1px solid #ccd0d5;border-radius:6px;font-size:14px;box-sizing:border-box;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:12px;font-weight:600;color:#65676b;">Cor do fundo:</span>
+              <div style="display:flex;gap:6px;">
+                ${["linear-gradient(135deg,#1877f2,#002454)","linear-gradient(180deg,#e11d48,#881337)","linear-gradient(135deg,#10b981,#065f46)","linear-gradient(135deg,#f59e0b,#b45309)","#18191a"].map(bg => `<button type="button" onclick="window._storyEd.fundoCor='${bg}';window.atualizarPrevStory()" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ccc;background:${bg};cursor:pointer;"></button>`).join("")}
+              </div>
+            </div>
           </div>
-          <button type="button" onclick="window.toggleSecaoStory('sec-st-musica')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;">🎵</span>Adicionar música</button>
-          <div id="sec-st-musica" style="display:none;background:#f0f2f5;padding:10px;border-radius:8px;">
-            <div id="st-mus-sel" style="color:#1877f2;font-size:12px;margin-bottom:4px;"></div>
-            <div style="display:flex;gap:5px;"><input id="st-mus-q" placeholder="Pesquisar música..." style="flex:1;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:12px;"><button type="button" onclick="window.buscarMusicaStory()" style="background:#1877f2;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Buscar</button></div>
-            <div id="st-mus-res" style="max-height:110px;overflow-y:auto;margin-top:5px;"></div>
-          </div>
-          <button type="button" onclick="window.alternarHoraStory()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;">🕒</span>Adicionar hora</button>
-          <button type="button" onclick="window.removerFundoStory()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;">✨</span>Remover fundo da foto</button>
-          <button type="button" onclick="window.toggleSecaoStory('sec-st-filtros')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:700;font-size:14px;text-align:left;"><span style="width:34px;height:34px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;">🎨</span>Filtros e fundo</button>
-          <div id="sec-st-filtros" style="display:none;background:#f0f2f5;padding:10px;border-radius:8px;">
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">${FILTROS.map(f => `<button type="button" onclick="window._storyEd.filtro='${f.c}';window.atualizarPrevStory()" style="padding:4px 7px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;">${f.n}</button>`).join("")}</div>
-            <div style="display:flex;gap:6px;">${["linear-gradient(180deg,#8c6d62,#b91c1c)","linear-gradient(135deg,#1877f2,#002454)","linear-gradient(135deg,#10b981,#047857)","#111827","#ffffff"].map(bg => `<button type="button" onclick="window._storyEd.fundoCor='${bg}';window.atualizarPrevStory()" style="width:24px;height:24px;border-radius:50%;border:2px solid #ccc;background:${bg};cursor:pointer;"></button>`).join("")}</div>
+
+          <button type="button" onclick="window.toggleSecaoStory('sec-st-musica')" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-weight:600;font-size:15px;color:#050505;text-align:left;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+            <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;color:#050505;display:flex;align-items:center;justify-content:center;font-size:16px;">🎵</span>
+            Adicionar música
+          </button>
+          <div id="sec-st-musica" style="display:none;background:#f0f2f5;padding:12px;border-radius:8px;">
+            <div id="st-mus-sel" style="color:#1877f2;font-size:12px;font-weight:600;margin-bottom:6px;"></div>
+            <div style="display:flex;gap:6px;">
+              <input id="st-mus-q" placeholder="Pesquisar música..." style="flex:1;padding:7px 9px;border:1px solid #ccd0d5;border-radius:6px;font-size:13px;">
+              <button type="button" onclick="window.buscarMusicaStory()" style="background:#1877f2;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;">Buscar</button>
+            </div>
+            <div id="st-mus-res" style="max-height:130px;overflow-y:auto;margin-top:6px;"></div>
           </div>
         </div>
         <div style="padding:12px 16px;border-top:1px solid #e4e6eb;display:flex;gap:10px;background:#fff;">
@@ -558,7 +622,7 @@
         <div style="background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 1px 4px rgba(0,0,0,0.1);flex:1;display:flex;flex-direction:column;">
           <strong style="font-size:15px;color:#050505;margin-bottom:10px;">Prévia</strong>
           <div style="flex:1;background:#18191a;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;">
-            <div id="st-prev" style="position:relative;width:270px;height:480px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;"></div>
+            <div id="st-prev" style="position:relative;height:min(540px, 65vh);aspect-ratio:9/16;width:auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;"></div>
             <div style="display:flex;align-items:center;gap:12px;margin-top:14px;color:#fff;">
               <span style="font-size:18px;font-weight:bold;">−</span>
               <input type="range" min="0.5" max="2" step="0.05" value="1" oninput="window._storyEd.zoom=this.value;window.atualizarPrevStory()" style="width:180px;cursor:pointer;">

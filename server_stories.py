@@ -59,6 +59,8 @@ import os
 import os
 REELS_UPLOAD_DIR = 'uploads_reels'
 os.makedirs(REELS_UPLOAD_DIR, exist_ok=True)
+STORIES_UPLOAD_DIR = 'uploads_stories'
+os.makedirs(STORIES_UPLOAD_DIR, exist_ok=True)
 import subprocess
 import http.server, socketserver, urllib.request, urllib.parse, json, os, tempfile
 
@@ -67,6 +69,9 @@ DEEZER_URL = "https://api" + P + "deezer" + P + "com/search?limit=15&q="
 LIVE_DIR = os.path.join(tempfile.gettempdir(), "cms_live_stream")
 os.makedirs(LIVE_DIR, exist_ok=True)
 LIVE_CHATS = {}
+
+socketserver.ThreadingTCPServer.daemon_threads = True
+socketserver.ThreadingTCPServer.allow_reuse_address = True
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -82,7 +87,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         qs = urllib.parse.parse_qs(parsed.query)
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length) if length > 0 else b""
-        if parsed.path == "/api/reels/upload":
+        if parsed.path == "/api/stories/upload":
+            ext = "".join(c for c in (qs.get("ext") or ["jpg"]).pop(0).lower() if c.isalnum()) or "jpg"
+            nome_arq = f"st_{int(time.time()*1000)}.{ext}"
+            caminho = os.path.join(STORIES_UPLOAD_DIR, nome_arq)
+            with open(caminho, "wb") as f:
+                f.write(body)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"url": "/" + STORIES_UPLOAD_DIR + "/" + nome_arq}).encode("utf-8"))
+        elif parsed.path == "/api/reels/upload":
             nome_arq = f"reel_{int(time.time()*1000)}.mp4"
             caminho = os.path.join(REELS_UPLOAD_DIR, nome_arq)
             with open(caminho, "wb") as f:
@@ -179,7 +194,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         else:
             super().do_GET()
 
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("0.0.0.0", 8000), Handler) as httpd:
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+with socketserver.ThreadingTCPServer(("0.0.0.0", 8000), Handler) as httpd:
     print("✅ Servidor MSAOCUBO com Músicas + Transmissão Live ativo na porta 8000!")
     httpd.serve_forever()

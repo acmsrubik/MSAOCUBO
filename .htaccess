@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteRule ^api/stories/upload$ api.php?rota=upload_story [QSA,L]
+RewriteRule ^api/musicas$ api.php?rota=musicas [QSA,L]

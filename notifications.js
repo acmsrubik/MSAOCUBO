@@ -214,3 +214,22 @@
 
   
 })();
+
+
+(function syncNotificacoesMensagensCMS() {
+  let ultimoIdNotif = 0;
+  function checarNotificacoesUsuario() {
+    const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : null;
+    if (!eu || !eu.e) return;
+    const lista = JSON.parse(localStorage.getItem("cms_notificacoes_v1") || "[]");
+    const minhasNaoLidas = lista.filter(n => n.paraEmail === eu.e.toLowerCase() && !n.lida);
+    if (minhasNaoLidas.length > 0 && minhasNaoLidas.id !== ultimoIdNotif) {
+      ultimoIdNotif = minhasNaoLidas.id;
+      if (window.tocarSomMessengerCMS) window.tocarSomMessengerCMS("receber");
+      if (window.mostrarToastCMS) window.mostrarToastCMS("💬 " + minhasNaoLidas.texto, "info");
+    }
+  }
+  window.addEventListener("storage", (e) => { if (e.key === "cms_notificacoes_v1") checarNotificacoesUsuario(); });
+  window.addEventListener("cms_nova_notificacao", checarNotificacoesUsuario);
+  setTimeout(checarNotificacoesUsuario, 600);
+})();

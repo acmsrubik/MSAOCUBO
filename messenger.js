@@ -1,4 +1,47 @@
 (function() {
+
+  window.tocarSomMessengerCMS = function(tipo = "receber") {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      if (tipo === "enviar") {
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.09);
+      } else {
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.11);
+      }
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  };
+
+  function registrarNotificacaoMensagemCMS(remetente, destinatarioEmail, previa) {
+    if (!destinatarioEmail || destinatarioEmail.toLowerCase() === (remetente.e || "").toLowerCase()) return;
+    const keyN = "cms_notificacoes_v1";
+    const lista = JSON.parse(localStorage.getItem(keyN) || "[]");
+    lista.unshift({
+      id: Date.now(),
+      tipo: "mensagem",
+      paraEmail: destinatarioEmail.toLowerCase(),
+      deNome: remetente.n,
+      deEmail: (remetente.e || "").toLowerCase(),
+      texto: `${remetente.n} enviou uma mensagem no Messenger: "${previa}"`,
+      lida: false,
+      data: new Date().toISOString()
+    });
+    localStorage.setItem(keyN, JSON.stringify(lista.slice(0, 80)));
+    window.dispatchEvent(new Event("cms_nova_notificacao"));
+  }
+
   const MSG_KEY = "cms_msgs_v1";
 
   function getMensagens() {
@@ -11,7 +54,15 @@
 
   function getCubistasChat() {
     const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
-    const cadastrados = JSON.parse(localStorage.getItem("cms_u") || "[]");
+    const rawCad = JSON.parse(localStorage.getItem("cms_u") || "[]");
+    const vistosMsg = new Set([(eu.e || "").toLowerCase()]);
+    const cadastrados = rawCad.filter(u => {
+      const em = (u.e || "").toLowerCase().trim();
+      const nm = (u.n || "").toLowerCase();
+      if (!em || vistosMsg.has(em) || nm.includes("oficial") || nm.includes("cubo mágico ms")) return false;
+      vistosMsg.add(em);
+      return true;
+    });
     const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
     const outros = cadastrados.filter(u => u.e && u.e !== eu.e).map(u => ({
       nome: u.n,

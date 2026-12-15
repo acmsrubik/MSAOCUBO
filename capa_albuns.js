@@ -1,11 +1,27 @@
 (function() {
+  function comprimirImagemCMS(file, maxW, quality, cb) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = e.target.result;
+    };
+    });
+  }
+
   window.abrirModalFotoPerfilCapa = function(input, tipo, email) {
     const file = input.files && input.files.item(0);
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const imgData = e.target.result;
-      const isCapa = tipo === "capa";
+    const isCapa = tipo === "capa";
+    comprimirImagemCMS(file, isCapa ? 1600 : 600, 0.92, function(imgData) {
       let posY = 50;
 
       const modal = document.createElement("div");
@@ -100,6 +116,7 @@
           postsCubistas.unshift({
             id: Date.now(),
             autor: eu.n,
+            autorEmail: (eu.e || "").toLowerCase(),
             iniciais: eu.n.slice(0, 2).toUpperCase(),
             data: "Agora mesmo",
             texto: textoPost,

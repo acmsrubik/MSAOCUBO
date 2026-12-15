@@ -64,10 +64,10 @@ window.renderPostsDoPerfil = function(postsDoUsuario, iniciais) {
           <div class="reaction-wrapper">
             <div class="reaction-bar">
               ${["👍","❤️","🔥","🤯","👏"].map(em => `
-                <button class="react-emoji" onclick="reagirPost(${p.id},'${em}');if(window.renderPerfil)window.renderPerfil();">${em}</button>
+                <button class="react-emoji" onclick="window.alternarCurtidaIndividualCMS(${p.id}, '${em}');if(window.renderPerfil)window.renderPerfil();">${em}</button>
               `).join("")}
             </div>
-            <button class="btn-social-gray" style="width:100%;color:${p.minhaReacao ? "#1877f2" : "#65676b"};font-weight:700;" onclick="reagirPost(${p.id},'${p.minhaReacao || "👍"}');if(window.renderPerfil)window.renderPerfil();">
+            <button class="btn-social-gray" style="width:100%;color:${p.minhaReacao ? "#1877f2" : "#65676b"};font-weight:700;" onclick="window.alternarCurtidaIndividualCMS(${p.id}, '${p.minhaReacao || "👍"}');if(window.renderPerfil)window.renderPerfil();">
               ${p.minhaReacao || "👍"} Curtir
             </button>
           </div>
