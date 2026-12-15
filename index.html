@@ -379,5 +379,62 @@ document.addEventListener("click", function(e) {
   setInterval(colocarBotaoSair, 400);
 })();
 </script>
+<!-- TWIST_CONTA_FIX -->
+<script>
+(function() {
+  function executarLogoutTwist() {
+    localStorage.removeItem("cms_user_logado");
+    localStorage.removeItem("cms_s");
+    localStorage.setItem("cms_deslogado", "1");
+    if (typeof window.sairDaContaCMS === "function") {
+      window.sairDaContaCMS();
+    } else {
+      location.reload();
+    }
+  }
+
+  function atualizarBarraDireitaTwist() {
+    const navRight = document.querySelector(".fb-nav-right");
+    if (!navRight) return;
+
+    // 1. Garante botao Sair direto visivel na barra superior
+    if (!document.getElementById("btn-sair-direto-twist")) {
+      const btnSair = document.createElement("button");
+      btnSair.id = "btn-sair-direto-twist";
+      btnSair.type = "button";
+      btnSair.innerHTML = "🚪 Sair";
+      btnSair.title = "Sair da conta";
+      btnSair.style.cssText = "background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:20px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;margin-left:6px;white-space:nowrap;flex-shrink:0;";
+      btnSair.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        executarLogoutTwist();
+      };
+      navRight.appendChild(btnSair);
+    }
+
+    // 2. Garante que clicar na foto/avatar ao lado do sino abra o menu completo sem fechar sozinho
+    const itens = Array.from(navRight.children).filter(el => el.id !== "btn-sair-direto-twist");
+    const avatarEl = itens[itens.length - 1];
+    if (avatarEl && !avatarEl.dataset.twistMenuOk) {
+      avatarEl.dataset.twistMenuOk = "1";
+      avatarEl.style.cursor = "pointer";
+      avatarEl.title = "Conta, Privacidade e Sair";
+      avatarEl.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        const aberto = document.getElementById("fb-account-dropdown");
+        if (aberto) { aberto.remove(); return; }
+        if (typeof window.toggleMenuContaFacebook === "function") {
+          window.toggleMenuContaFacebook({ stopPropagation: function(){} });
+        }
+      }, true);
+    }
+  }
+
+  setInterval(atualizarBarraDireitaTwist, 400);
+})();
+</script>
 </body>
 </html>
