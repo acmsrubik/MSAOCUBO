@@ -243,65 +243,97 @@
     montarBotaoPerfilTopo();
   }
 
-  // Menu suspenso estilo Facebook ao clicar no avatar do canto superior direito
-  document.addEventListener("click", function(e) {
-    const navRight = e.target.closest(".fb-nav-right");
-    const menuExistente = document.getElementById("twist-fb-account-menu");
+  
 
-    // Se clicou fora do menu e fora da barra direita, fecha o menu
-    if (!navRight && !e.target.closest("#twist-fb-account-menu")) {
-      if (menuExistente) menuExistente.remove();
-      return;
+  // 1. Garante bloqueio imediato se nao estiver logado
+  function verificarBloqueioLogin() {
+    const u = JSON.parse(localStorage.getItem("cms_user_logado") || localStorage.getItem("cms_s") || "null");
+    const deslogado = localStorage.getItem("cms_deslogado") === "1";
+    if (!u || !u.e || deslogado) {
+      if (!document.getElementById("cms-login-screen") && typeof window.mostrarTelaLoginFacebookCMS === "function") {
+        window.mostrarTelaLoginFacebookCMS();
+      }
+      const scr = document.getElementById("cms-login-screen");
+      if (scr) {
+        scr.style.position = "fixed";
+        scr.style.inset = "0";
+        scr.style.zIndex = "999999";
+        scr.style.background = "#f0f2f5";
+      }
     }
+  }
 
-    // Detecta clique no ultimo botao/avatar da direita (bolinha JE / foto do perfil)
-    const btnAlvo = e.target.closest(".fb-nav-right button, .fb-nav-right [onclick], .fb-nav-right div");
-    if (!btnAlvo || !navRight) return;
-    const filhosDiretos = Array.from(navRight.children);
-    const ultimoItem = filhosDiretos[filhosDiretos.length - 1];
-    if (!ultimoItem || (!ultimoItem.contains(btnAlvo) && ultimoItem !== btnAlvo)) return;
+  // 2. Desenha o Avatar com setinha no canto superior direito (.fb-nav-right)
+  function garantirAvatarTopoFB() {
+    const navRight = document.querySelector(".fb-nav-right");
+    if (!navRight) return;
+    const u = JSON.parse(localStorage.getItem("cms_user_logado") || localStorage.getItem("cms_s") || "null");
+    if (!u || !u.e) return;
 
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    if (menuExistente) {
-      menuExistente.remove();
-      return;
-    }
-
-    const u = (window.getUsuarioAtualCMS && window.getUsuarioAtualCMS().e)
-      ? window.getUsuarioAtualCMS()
-      : { n: "Jefferson Feitosa Almeida", e: "jefferson@cubomagicoms.com.br" };
     const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
     const av = perfis[u.e]?.avatar || "";
     const ini = (u.n || "JE").slice(0, 2).toUpperCase();
 
-    const menu = document.createElement("div");
-    menu.id = "twist-fb-account-menu";
-    menu.style.cssText = "position:fixed;top:54px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,0.22);border:1px solid #e4e6eb;padding:12px;z-index:100000;font-family:'Segoe UI',Helvetica,Arial,sans-serif;";
-    menu.innerHTML = `
-      <div style="background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);padding:6px;margin-bottom:10px;">
-        <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirPerfilCubista)window.abrirPerfilCubista('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;cursor:pointer;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
-          <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0;">
-            ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
-          </div>
-          <div style="overflow:hidden;">
-            <div style="font-weight:700;font-size:15px;color:#050505;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.n}</div>
-            <div style="font-size:13px;color:#1877f2;font-weight:600;">Ver seu perfil</div>
-          </div>
+    let btnWrap = document.getElementById("twist-avatar-dropdown-wrap");
+    if (!btnWrap) {
+      btnWrap = document.createElement("div");
+      btnWrap.id = "twist-avatar-dropdown-wrap";
+      btnWrap.style.cssText = "position:relative;display:inline-flex;align-items:center;margin-left:4px;cursor:pointer;";
+      navRight.appendChild(btnWrap);
+    }
+
+    btnWrap.innerHTML = `
+      <div id="twist-avatar-trigger" title="Conta" style="position:relative;width:40px;height:40px;">
+        <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;border:1px solid #dddfe2;">
+          ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
         </div>
-      </div>
-
-      <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirEditorApresentacao)window.abrirEditorApresentacao('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
-        <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">⚙️</span>
-        <span>Configurações do perfil</span>
-      </div>
-
-      <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.sairDaContaCMS)window.sairDaContaCMS()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;margin-top:2px;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
-        <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">🚪</span>
-        <span>Sair</span>
+        <span style="position:absolute;bottom:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#050505;font-weight:900;">▼</span>
       </div>
     `;
-    document.body.appendChild(menu);
-  }, true);
+
+    btnWrap.onclick = function(ev) {
+      ev.stopPropagation();
+      const old = document.getElementById("twist-fb-account-menu");
+      if (old) { old.remove(); return; }
+
+      const menu = document.createElement("div");
+      menu.id = "twist-fb-account-menu";
+      menu.style.cssText = "position:fixed;top:54px;right:16px;width:320px;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,0.22);border:1px solid #e4e6eb;padding:12px;z-index:100000;font-family:'Segoe UI',Helvetica,Arial,sans-serif;";
+      menu.innerHTML = `
+        <div style="background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);padding:6px;margin-bottom:10px;">
+          <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirPerfilCubista)window.abrirPerfilCubista('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;cursor:pointer;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+            <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0;">
+              ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
+            </div>
+            <div style="overflow:hidden;">
+              <div style="font-weight:700;font-size:15px;color:#050505;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.n}</div>
+              <div style="font-size:13px;color:#1877f2;font-weight:600;">Ver seu perfil</div>
+            </div>
+          </div>
+        </div>
+
+        <div onclick="document.getElementById('twist-fb-account-menu').remove();if(window.abrirEditorApresentacao)window.abrirEditorApresentacao('${u.e}')" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+          <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">⚙️</span>
+          <span>Editar detalhes do perfil</span>
+        </div>
+
+        <div onclick="document.getElementById('twist-fb-account-menu').remove();window.sairDaContaCMS()" style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px;color:#050505;margin-top:2px;" onmouseover="this.style.background='#f0f2f5'" onmouseout="this.style.background='transparent'">
+          <span style="width:36px;height:36px;border-radius:50%;background:#e4e6eb;display:flex;align-items:center;justify-content:center;font-size:17px;">🚪</span>
+          <span>Sair</span>
+        </div>
+      `;
+      document.body.appendChild(menu);
+    };
+  }
+
+  document.addEventListener("click", function(e) {
+    if (!e.target.closest("#twist-fb-account-menu") && !e.target.closest("#twist-avatar-dropdown-wrap")) {
+      document.getElementById("twist-fb-account-menu")?.remove();
+    }
+  });
+
+  setInterval(function() {
+    verificarBloqueioLogin();
+    garantirAvatarTopoFB();
+  }, 500);
 })();
