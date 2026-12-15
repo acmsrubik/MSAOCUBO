@@ -786,40 +786,6 @@
   };
 
   
-  function garantirAvatarMenuTopo() {
-    const navRight = document.querySelector(".fb-nav-right");
-    if (!navRight) return;
-    const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : null;
-    if (!eu || !eu.e) {
-      document.getElementById("cms-top-account-btn")?.remove();
-      return;
-    }
-    const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
-    const av = perfis[eu.e]?.avatar || "";
-    const ini = (eu.n || "JF").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
-
-    let btn = document.getElementById("cms-top-account-btn");
-    if (!btn) {
-      btn = document.createElement("div");
-      btn.id = "cms-top-account-btn";
-      btn.style.cssText = "position:relative;width:40px;height:40px;cursor:pointer;flex-shrink:0;margin-left:4px;";
-      btn.onclick = (ev) => window.toggleMenuContaFacebook(ev);
-      navRight.appendChild(btn);
-    }
-    const htmlNovo = `
-      <div title="Conta" style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1877f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:1px solid #dddfe2;">
-        ${av ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;">` : ini}
-      </div>
-      <span style="position:absolute;bottom:-2px;right:-2px;width:15px;height:15px;border-radius:50%;background:#e4e6eb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#050505;font-weight:900;">▼</span>
-    `;
-    if (btn.getAttribute("data-av") !== (av || ini)) {
-      btn.innerHTML = htmlNovo;
-      btn.setAttribute("data-av", av || ini);
-    }
-  }
-  setInterval(garantirAvatarMenuTopo, 600);
-  document.addEventListener("DOMContentLoaded", garantirAvatarMenuTopo);
-
   window.toggleMenuContaFacebook = function(e) {
     if (e) e.stopPropagation();
     const existente = document.getElementById("fb-account-dropdown");
@@ -893,22 +859,33 @@
 
   document.addEventListener("click", () => document.getElementById("fb-account-dropdown")?.remove());
 
-  // Conecta o clique do avatar no topo direito ao Menu Conta estilo Facebook
+  // Garante o avatar do usuario no canto superior direito e abre o Menu Conta estilo Facebook
   setInterval(() => {
     const navRight = document.querySelector(".fb-nav-right");
     if (!navRight) return;
-    const ultimoItem = navRight.lastElementChild;
-    if (ultimoItem && !ultimoItem.dataset.fbMenuBound) {
-      ultimoItem.dataset.fbMenuBound = "1";
-      ultimoItem.style.cursor = "pointer";
-      ultimoItem.title = "Conta";
-      ultimoItem.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.toggleMenuContaFacebook(e);
-      }, true);
+    const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : { n: "Jefferson", e: "jefferson@cubomagicoms.com.br" };
+    const perfis = JSON.parse(localStorage.getItem("cms_perfis_v1") || "{}");
+    const av = (eu && eu.e && perfis[eu.e]?.avatar) || "";
+    const ini = ((eu && eu.n) || "JE").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+
+    let btnConta = document.getElementById("fb-top-avatar-btn");
+    if (!btnConta) {
+      btnConta = document.createElement("button");
+      btnConta.id = "fb-top-avatar-btn";
+      btnConta.type = "button";
+      btnConta.title = "Conta";
+      btnConta.style.cssText = "position:relative;width:40px;height:40px;border-radius:50%;border:none;padding:0;background:#1877f2;color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;";
+      btnConta.onclick = (e) => window.toggleMenuContaFacebook(e);
+      navRight.appendChild(btnConta);
     }
-  }, 600);
+    const chaveVisual = av || ini;
+    if (btnConta.dataset.vis !== chaveVisual) {
+      btnConta.dataset.vis = chaveVisual;
+      btnConta.innerHTML = av
+        ? `<img src="${av}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+        : `<span>${ini}</span>`;
+    }
+  }, 500);
 
   function atualizarIdentidadeNaTelaCMS() {
     const eu = window.getUsuarioAtualCMS ? window.getUsuarioAtualCMS() : null;
